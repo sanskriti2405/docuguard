@@ -1,0 +1,41 @@
+{
+ "n": 150,
+ "honest_rescan_mean_abs_diff_median": 3.97,
+ "forgery_vs_honest_ratio_median": 1.37,
+ "honest_local_diff_median": 3.58,
+ "forgery_local_diff_median": 4.9,
+ "mean_abs_diff_median": 5.55,
+ "mean_abs_diff_p90": 13.03,
+ "local_patch_contrast_pct_median": 2.07,
+ "local_patch_contrast_pct_p90": 3.94,
+ "by_technique": {
+  "mean_abs_diff": {
+   "copy_move": 12.0,
+   "erase": 2.4,
+   "insert": 6.48,
+   "retype": 5.32,
+   "splice": 6.13
+  },
+  "honest_mean_abs_diff": {
+   "copy_move": 4.2,
+   "erase": 3.02,
+   "insert": 3.78,
+   "retype": 4.24,
+   "splice": 3.49
+  },
+  "ratio_to_honest": {
+   "copy_move": 2.4,
+   "erase": 0.86,
+   "insert": 1.62,
+   "retype": 1.28,
+   "splice": 1.88
+  },
+  "contrast_pct": {
+   "copy_move": 2.72,
+   "erase": 1.57,
+   "insert": 3.83,
+   "retype": 2.19,
+   "splice": 1.63
+  }
+ }
+}

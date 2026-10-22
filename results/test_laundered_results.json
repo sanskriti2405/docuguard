@@ -1,0 +1,85 @@
+{
+ "split": "test_laundered",
+ "n_documents": 300,
+ "document_accuracy": 0.5333,
+ "precision": 0.5472,
+ "recall": 0.3867,
+ "f1": 0.4531,
+ "roc_auc": 0.5716,
+ "confusion_matrix_TN_FP_FN_TP": [
+  102,
+  48,
+  92,
+  58
+ ],
+ "threshold": 0.5,
+ "false_alarm_rate": 0.32,
+ "recall_by_technique": {
+  "copy_move": 0.429,
+  "erase": 0.762,
+  "insert": 0.235,
+  "retype": 0.32,
+  "splice": 0.259
+ },
+ "accuracy_by_doc_type": {
+  "application": 0.5,
+  "certificate": 0.4,
+  "id_card": 0.533,
+  "invoice": 0.65,
+  "marksheet": 0.583
+ },
+ "pixel_f1": 0.2859,
+ "pixel_iou_mean": 0.096,
+ "finding_on_real_edit": 0.3133,
+ "technique_named_correctly": 0.4222,
+ "technique_confusion": {
+  "copy_move": {
+   "copy_move": 0,
+   "erase": 0,
+   "insert": 0,
+   "retype": 1,
+   "splice": 0
+  },
+  "erase": {
+   "copy_move": 0,
+   "erase": 15,
+   "insert": 0,
+   "retype": 1,
+   "splice": 1
+  },
+  "inconsistency": {
+   "copy_move": 8,
+   "erase": 0,
+   "insert": 0,
+   "retype": 10,
+   "splice": 2
+  },
+  "insert": {
+   "copy_move": 0,
+   "erase": 0,
+   "insert": 1,
+   "retype": 0,
+   "splice": 0
+  },
+  "retype": {
+   "copy_move": 1,
+   "erase": 0,
+   "insert": 2,
+   "retype": 2,
+   "splice": 0
+  },
+  "splice": {
+   "copy_move": 0,
+   "erase": 0,
+   "insert": 0,
+   "retype": 0,
+   "splice": 1
+  }
+ },
+ "field_named_correctly": 0.5556,
+ "changed_value_read_correctly": 0.2222,
+ "copy_source_found": 0.0,
+ "arithmetic_caught_inconsistent": 0.9259,
+ "arithmetic_false_alarms_on_genuine": 0.0067,
+ "seconds_per_document": 2.3467
+}

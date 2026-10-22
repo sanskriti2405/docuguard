@@ -1,0 +1,8 @@
+{
+ "proposal_threshold": 0.3,
+ "min_area": 20,
+ "page_threshold": 0.5,
+ "finding_threshold": 0.76,
+ "val_page_auc": 0.8795,
+ "val_accuracy": 0.82
+}

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/
+cache/
+extra_*
+hard_*
+*.npy
+.DS_Store

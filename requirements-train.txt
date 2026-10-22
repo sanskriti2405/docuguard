@@ -1,0 +1,8 @@
+# Dataset generation + training (Google Colab already has most of these)
+-r requirements-web.txt
+torch>=2.1
+scikit-learn>=1.3
+pandas>=2.0
+matplotlib>=3.7
+tqdm
+onnx
