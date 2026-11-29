@@ -1,0 +1,7 @@
+# Live demo (Streamlit Community Cloud). No PyTorch needed: the model runs with ONNX Runtime.
+streamlit>=1.50
+numpy>=1.24
+opencv-python-headless>=4.8
+pillow>=10.0
+onnxruntime>=1.16
+rapidocr-onnxruntime==1.2.3      # pinned: ocr.py uses its text recognizer directly
