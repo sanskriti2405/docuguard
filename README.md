@@ -205,7 +205,9 @@ for f in report["findings"]:
         print("    •", e)
 ```
 
-### Run the demo app
+`report["images"]` also contains base64 images of the annotated page, the heatmap overlay, the noise map, the compression map and the scanner grain.
+
+### Streamlit demo
 
 ```bash
 pip install -r demo/requirements.txt
@@ -214,7 +216,15 @@ streamlit run demo/streamlit_app.py
 
 The same app runs on Streamlit Community Cloud (main file `demo/streamlit_app.py`). It includes five example documents from held-out templates in `demo/examples/`.
 
-`report["images"]` also contains base64 images of the annotated page, the heatmap overlay, the noise map, the compression map and the scanner grain.
+### Web app
+
+```bash
+python app.py        # then open http://localhost:5000
+```
+
+Drop a scan (or pick one of the four synthetic samples) and the page shows the verdict, the tamper probability, every finding as a numbered box on the page, the forensic layers (heatmap, noise, compression, scanner grain), the checks, and the text DocuGuard read. The report can be downloaded as JSON.
+
+The same analysis is available as an API: `POST /api/analyze` with the image in a multipart field named `file` returns the report above, plus `thresholds` and `filename`. Set `HOST` and `PORT` to change where it listens. The frontend is plain HTML, CSS and JavaScript in `web/` (no build step).
 
 ### Reproduce everything
 
@@ -278,9 +288,13 @@ docuguard/
 │   ├── evaluate.py       metrics + re-compression study
 │   ├── invisibility.py   how invisible are the forgeries?
 │   └── figures.py        report figures
+├── web/
+│   ├── templates/        index.html (the web app page)
+│   └── static/           css, js, IBM Plex fonts, sample documents
 ├── models/               trained U-Net (.onnx / .pt), ML models (.json), thresholds, training logs
 ├── results/              metrics (.json), per-document predictions (.csv), figures
 ├── demo/                 Streamlit live demo + example documents
+├── app.py                Flask web app + /api/analyze
 ├── requirements-web.txt
 └── requirements-train.txt
 ```
