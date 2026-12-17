@@ -221,13 +221,27 @@ Your prompt now starts with `(.venv)`. Then tell VS Code to use it: `Ctrl+Shift+
 
 ```bash
 python -m pip install --upgrade pip
-pip install -r requirements-web.txt     # everything needed to analyse documents (no PyTorch)
-pip install pandas matplotlib           # only to generate sample documents in step 5
+pip install -r requirements-web.txt     # web app + everything needed to analyse documents (no PyTorch)
+pip install pandas matplotlib           # only to generate sample documents in step 6
 ```
 
 Only install `requirements-train.txt` if you want to retrain the models (it adds PyTorch, ~1–2 GB).
 
-### 5. Make some sample documents
+### 5. Start the web app
+
+```bash
+python app.py
+```
+
+Open **http://localhost:5000** in your browser. Drop a scan (or pick one of the four built-in samples) and the page shows the verdict, the tamper probability, every finding as a numbered box on the page, the forensic layers (heatmap, noise, compression, scanner grain), the checks, and the text DocuGuard read. The report can be downloaded as JSON. Press `Ctrl+C` in the terminal to stop the server.
+
+You can also start it from VS Code: **Run and Debug** (`Ctrl+Shift+D`) → **"DocuGuard: web app"** → ▶.
+
+The same analysis is available as an API: `POST /api/analyze` with the image in a multipart field named `file` returns the report, plus `thresholds` and `filename`. `GET /api/health` checks the server is up. The frontend is plain HTML, CSS and JavaScript in `web/` (no build step).
+
+Steps 6–8 are optional: they run DocuGuard without the browser.
+
+### 6. Make some sample documents
 
 The repo has no real documents in it, so generate a few synthetic ones (genuine + forged pairs):
 
@@ -237,7 +251,7 @@ python -m docuguard.generator samples 4 42
 
 This writes 8 images to `samples/train/images/` and `samples/test/images/`. `samples/metadata.csv` says which ones are forged and how, so you can check DocuGuard's answers.
 
-### 6. Run it
+### 7. Run it from the command line
 
 **From the terminal**
 ```bash
@@ -261,7 +275,7 @@ The annotated page, heatmap, noise map and compression map for each document are
 
 Other options: `--json report.json` saves the full report, and `--no-ocr` skips text reading for a faster, pixels-only check. Run `python analyze.py --help` for the list.
 
-### 7. Use it from Python
+### 8. Use it from Python
 
 ```python
 from docuguard.analyzer import DocuGuard
@@ -281,13 +295,15 @@ for f in report["findings"]:
 
 ### Environment variables
 
-None are required. The only optional one is:
+None are required. These optional ones exist:
 
 | Variable | Default | What it does |
 |---|---|---|
 | `DOCUGUARD_THREADS` | number of CPU cores, at most 4 | CPU threads used by the U-Net. Lower it if your laptop gets slow while analysing. |
+| `PORT` | `5000` | Port the web app listens on. |
+| `HOST` | `127.0.0.1` | Address the web app listens on. `0.0.0.0` lets other devices on your Wi-Fi (e.g. your phone) open it at `http://<your-laptop-IP>:PORT`. |
 
-Set it for one terminal session with `$env:DOCUGUARD_THREADS = "2"` (PowerShell) or `export DOCUGUARD_THREADS=2` (macOS / Linux).
+Set one for the current terminal with `$env:PORT = "8000"` (PowerShell) or `export PORT=8000` (macOS / Linux), then run `python app.py` again.
 
 ### Troubleshooting
 
@@ -298,6 +314,9 @@ Set it for one terminal session with `$env:DOCUGUARD_THREADS = "2"` (PowerShell)
 | PowerShell: `Activate.ps1 cannot be loaded because running scripts is disabled` | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again. Or use Command Prompt and run `.venv\Scripts\activate.bat`. |
 | `ModuleNotFoundError: No module named 'cv2'` (or `onnxruntime`, `PIL` …) | The virtual environment isn't active, or VS Code is using another interpreter. Activate it (step 3), check that the prompt shows `(.venv)`, and pick `.venv` in **Python: Select Interpreter**. |
 | `ModuleNotFoundError: No module named 'docuguard'` | Run commands from the repo's top folder (the one with `analyze.py`), not from inside `docuguard/docuguard/`. |
+| `Address already in use` / port 5000 is busy | Another program is using it (on macOS, often AirPlay Receiver). Use another port: `PORT=8000 python app.py` (macOS / Linux) or `$env:PORT = "8000"; python app.py` (PowerShell), then open http://localhost:8000. |
+| Browser says "can't reach this page" | Check the terminal: the server must still be running (`Running on http://127.0.0.1:5000`). Use `http://`, not `https://`. |
+| `Cannot uninstall blinker` during `pip install` | Only happens outside a virtual environment (Linux system Python). Use a venv (step 3), or add `--ignore-installed blinker`. |
 | `RuntimeError: DejaVu fonts not found` when generating samples | `pip install matplotlib` (the generator borrows its fonts). |
 | `No module named 'pandas'` when generating samples | `pip install pandas`. |
 | `onnxruntime` fails to install | Use a 64-bit Python 3.10–3.13. On older Windows machines, also install the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). |
@@ -368,10 +387,14 @@ docuguard/
 │   ├── evaluate.py       metrics + re-compression study
 │   ├── invisibility.py   how invisible are the forgeries?
 │   └── figures.py        report figures
+├── web/
+│   ├── templates/        index.html (the web app page)
+│   └── static/           css, js, IBM Plex fonts, sample documents
 ├── analyze.py            command-line tool: analyse images or folders
 ├── .vscode/launch.json   VS Code run configurations
 ├── models/               trained U-Net (.onnx / .pt), ML models (.json), thresholds, training logs
 ├── results/              metrics (.json), per-document predictions (.csv), figures
+├── app.py                Flask web app + /api/analyze
 ├── requirements-web.txt
 └── requirements-train.txt
 ```

@@ -2,11 +2,23 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "DocuGuard: web app",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "DocuGuard: analyse sample documents",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/analyze.py",
-      "args": ["samples/test/images", "--save-images", "out"],
+      "args": [
+        "samples/test/images",
+        "--save-images",
+        "out"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     },
@@ -15,7 +27,11 @@
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/analyze.py",
-      "args": ["${input:imagePath}", "--save-images", "out"],
+      "args": [
+        "${input:imagePath}",
+        "--save-images",
+        "out"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }
