@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocuGuard · Forgery detection for scanned documents</title>
+<meta name="description" content="Upload a scanned document and DocuGuard finds edits the eye can't see, then explains every finding in plain English.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5048'/%3E%3Cpath d='M16 6l8 3.2v5.6c0 4.9-3.3 9-8 10.4-4.7-1.4-8-5.5-8-10.4V9.2z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin-600-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/docuguard.css') }}">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('dg-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.2c0 4.6-3.1 8.4-7.5 9.8-4.4-1.4-7.5-5.2-7.5-9.8V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></symbol>
+  <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.2c0 4.6-3.1 8.4-7.5 9.8-4.4-1.4-7.5-5.2-7.5-9.8V6z"/><path d="M12 8v4.5"/><circle cx="12" cy="16" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M10.3 4.2L2.7 17.6A2 2 0 0 0 4.4 20.6h15.2a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-octagon-alert" viewBox="0 0 24 24"><path d="M8 2.8h8l5.2 5.2v8L16 21.2H8L2.8 16V8z"/><path d="M12 7.8v5"/><circle cx="12" cy="16.2" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-grain" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="9.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12.5" r="1" fill="currentColor" stroke="none"/><circle cx="7.5" cy="16.5" r="1" fill="currentColor" stroke="none"/><circle cx="12.5" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="16.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12l8.5 4.5 8.5-4.5"/><path d="M3.5 16l8.5 4.5 8.5-4.5"/></symbol>
+  <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-5.5 4v-4h0a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 9.5h8"/><path d="M8 12.5h5"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="DocuGuard home">
+      <span class="dg-wordmark">DocuGuard</span>
+      <span class="brand-tag">Forgery detection for scanned documents</span>
+    </a>
+    <nav class="topbar-nav" aria-label="Site">
+      <a class="dg-btn dg-btn-ghost dg-btn-sm hide-sm" href="/#how">How it works</a>
+      <a class="dg-btn dg-btn-ghost dg-btn-sm hide-sm" href="https://github.com/sanskriti2405/docuguard" target="_blank" rel="noopener">Source code <svg class="dg-icon" width="14" height="14"><use href="#i-external"/></svg></a>
+      <button class="dg-btn dg-btn-ghost dg-btn-icon" id="theme-toggle" type="button" aria-label="Switch to dark theme">
+        <svg class="dg-icon" width="18" height="18"><use href="#i-moon"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 1. upload ------------------------------------------------------------------------------ -->
+  <div id="upload-view">
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <h1 class="display">Find the edits the eye can't see.</h1>
+        <p class="lede">A forged marksheet or invoice rarely looks forged. DocuGuard measures what a careful forger can't copy, the scanner's noise, paper grain and compression history, checks that the numbers add up, and explains every finding in plain English.</p>
+        <dl class="facts">
+          <div><dt>accuracy on unseen templates</dt><dd>87%</dd></div>
+          <div><dt>of edits located correctly</dt><dd>80%</dd></div>
+          <div><dt>per page, on a CPU</dt><dd>~2<span class="unit">s</span></dd></div>
+        </dl>
+        <p class="facts-note">Held-out test set of 300 synthetic documents built from template designs never seen in training.</p>
+      </div>
+
+      <div class="upload-card">
+        <div id="upload-error" role="alert" hidden></div>
+        <div class="dg-drop" id="dropzone" data-max-mb="{{ max_mb }}">
+          <span class="dg-drop-icon"><svg class="dg-icon" width="22" height="22"><use href="#i-upload"/></svg></span>
+          <p class="dg-drop-title" id="drop-title">Drop a scanned document</p>
+          <p class="dg-drop-sub">or <button type="button" class="dg-link" id="browse">choose a file</button>, or paste an image</p>
+          <p class="dg-drop-hint">JPG or PNG, up to {{ max_mb }} MB. Upload the original scan: screenshots and forwarded copies lose the traces.</p>
+          <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff" hidden>
+        </div>
+        <div>
+          <div class="samples-head">
+            <h2>Or try a sample</h2>
+            <p>Synthetic documents, some forged</p>
+          </div>
+          <div class="samples">
+            {% for s in samples %}
+            <button class="sample" type="button" data-src="{{ url_for('static', filename='samples/' ~ s.file) }}" data-name="sample-{{ s.file }}">
+              <img src="{{ url_for('static', filename='samples/' ~ s.file) }}" alt="" loading="lazy" width="768" height="512">
+              <span>{{ s.label }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <div class="wrap">
+        <h2 class="section-title">How it works</h2>
+        <p class="section-sub">Pixel forensics, a small neural network, text reading and plain business rules, combined into one verdict. Every sentence in a report is filled in with a number measured on your page.</p>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">01</span>
+            <span class="step-icon"><svg class="dg-icon" width="20" height="20"><use href="#i-grain"/></svg></span>
+            <h3>Measure the traces</h3>
+            <p>Noise residuals and JPEG ghosts show where the scanner's fingerprint breaks: areas that are too clean, too noisy, or saved differently.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">02</span>
+            <span class="step-icon"><svg class="dg-icon" width="20" height="20"><use href="#i-layers"/></svg></span>
+            <h3>Map the page</h3>
+            <p>A 0.8M-parameter U-Net reads those traces at full resolution and marks every pixel with a tampering probability.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">03</span>
+            <span class="step-icon"><svg class="dg-icon" width="20" height="20"><use href="#i-file-text"/></svg></span>
+            <h3>Read and check</h3>
+            <p>OCR reads the fields and tables. Rules check that quantity × price = amount, marks add up to the total, and dates are real.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">04</span>
+            <span class="step-icon"><svg class="dg-icon" width="20" height="20"><use href="#i-message"/></svg></span>
+            <h3>Explain</h3>
+            <p>Each finding names the field, the technique, the evidence, and why a person looking at the page wouldn't notice it.</p>
+          </li>
+        </ol>
+        <div class="limits">
+          <p class="limit"><svg class="dg-icon" width="18" height="18"><use href="#i-info"/></svg><span><strong>Trained on synthetic documents.</strong> Real scanners, phone cameras and printers vary more than the simulation does.</span></p>
+          <p class="limit"><svg class="dg-icon" width="18" height="18"><use href="#i-info"/></svg><span><strong>Re-saved images lose evidence.</strong> A copy forwarded through a messaging app (JPEG 60–80) drops accuracy to about 53%. The arithmetic checks still work.</span></p>
+          <p class="limit"><svg class="dg-icon" width="18" height="18"><use href="#i-info"/></svg><span><strong>A verdict is not proof.</strong> 12% of genuine test documents were flagged. Use the report to decide what to verify with the issuer.</span></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 2. analysing --------------------------------------------------------------------------- -->
+  <section id="progress-view" class="wrap" hidden>
+    <div class="progress" role="status" aria-live="polite">
+      <img class="progress-thumb" id="progress-thumb" alt="">
+      <div>
+        <h2>Analysing the page…</h2>
+        <p class="progress-file" id="progress-file"></p>
+        <div class="bar" aria-hidden="true"></div>
+        <ul class="progress-steps">
+          <li>Measuring scanner noise and compression history</li>
+          <li>Mapping suspicious pixels with the neural network</li>
+          <li>Reading the text and checking the numbers</li>
+          <li>Writing the report</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. report (filled by app.js) ----------------------------------------------------------- -->
+  <section id="report-view" class="wrap report" hidden tabindex="-1" aria-label="Analysis report"></section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>DocuGuard v{{ version }} · Explainable detection of invisible document forgeries</span>
+    <span>Capstone project by Sanskriti Goel · <a href="https://github.com/sanskriti2405/docuguard" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
