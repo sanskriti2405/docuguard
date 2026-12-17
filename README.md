@@ -179,23 +179,114 @@ The dataset has 1,000 genuine/forged pairs (2,000 images), split **by template**
 
 ---
 
-## 🚀 Quick start
+## 🚀 Run it on your laptop (VS Code)
+
+These steps were tested from a fresh clone on Python 3.11 and 3.13. They take about 5 minutes, and you do **not** need a GPU or PyTorch: the trained models are already in `models/` and run on the CPU.
+
+### 1. Prerequisites
+
+| You need | Why | Get it |
+|---|---|---|
+| **Python 3.10 – 3.13** (64-bit) | runs DocuGuard | [python.org/downloads](https://www.python.org/downloads/). On Windows, tick **"Add python.exe to PATH"** in the installer. |
+| **Git** | to clone the repo | [git-scm.com](https://git-scm.com/downloads) |
+| **VS Code** + the **Python** extension (Microsoft) | editor, terminal and Run button | [code.visualstudio.com](https://code.visualstudio.com/), then Extensions (`Ctrl+Shift+X`) → search "Python" |
+| ~1 GB free disk | Python packages | |
+
+Check Python in a terminal: `python --version` (Windows) or `python3 --version` (macOS / Linux).
+
+### 2. Get the code and open it in VS Code
 
 ```bash
 git clone https://github.com/sanskriti2405/docuguard.git
 cd docuguard
-
-pip install -r requirements-web.txt     # inference only (no PyTorch)
-pip install -r requirements-train.txt   # dataset + training
+code .
 ```
 
-The trained models are already in `models/`, so you can analyse a document straight away:
+If `code .` isn't found, open VS Code and use **File → Open Folder…** to open the `docuguard` folder. Every command below is run in VS Code's terminal (**Terminal → New Terminal**, or `` Ctrl+` ``), from the `docuguard` folder.
+
+### 3. Create a virtual environment
+
+A virtual environment keeps DocuGuard's packages separate from the rest of your laptop.
+
+**Windows (PowerShell)**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Your prompt now starts with `(.venv)`. Then tell VS Code to use it: `Ctrl+Shift+P` → **Python: Select Interpreter** → pick the one marked `.venv`. New terminals will activate it automatically.
+
+### 4. Install the packages
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements-web.txt     # web app + everything needed to analyse documents (no PyTorch)
+pip install pandas matplotlib           # only to generate sample documents in step 6
+```
+
+Only install `requirements-train.txt` if you want to retrain the models (it adds PyTorch, ~1–2 GB).
+
+### 5. Start the web app
+
+```bash
+python app.py
+```
+
+Open **http://localhost:5000** in your browser. Drop a scan (or pick one of the four built-in samples) and the page shows the verdict, the tamper probability, every finding as a numbered box on the page, the forensic layers (heatmap, noise, compression, scanner grain), the checks, and the text DocuGuard read. The report can be downloaded as JSON. Press `Ctrl+C` in the terminal to stop the server.
+
+You can also start it from VS Code: **Run and Debug** (`Ctrl+Shift+D`) → **"DocuGuard: web app"** → ▶.
+
+The same analysis is available as an API: `POST /api/analyze` with the image in a multipart field named `file` returns the report, plus `thresholds` and `filename`. `GET /api/health` checks the server is up. The frontend is plain HTML, CSS and JavaScript in `web/` (no build step).
+
+Steps 6–8 are optional: they run DocuGuard without the browser.
+
+### 6. Make some sample documents
+
+The repo has no real documents in it, so generate a few synthetic ones (genuine + forged pairs):
+
+```bash
+python -m docuguard.generator samples 4 42
+```
+
+This writes 8 images to `samples/train/images/` and `samples/test/images/`. `samples/metadata.csv` says which ones are forged and how, so you can check DocuGuard's answers.
+
+### 7. Run it from the command line
+
+**From the terminal**
+```bash
+python analyze.py samples/test/images --save-images out
+```
+
+You should see something like:
+
+```
+=== samples/test/images/doc_0003_b.jpg
+Verdict: TAMPERED  (tamper probability 88.6%, 1.02 s)
+...
+- 'Grade' was changed: The original value was painted over with paper colour and new text was typed on top ...
+```
+
+The annotated page, heatmap, noise map and compression map for each document are saved in `out/`. Open them in VS Code to see where the edit is.
+
+**From VS Code's Run button:** open the **Run and Debug** panel (`Ctrl+Shift+D`), choose **"DocuGuard: analyse sample documents"** (or **"…a file I pick"** to type any image path), and press ▶ (`F5`). These are defined in `.vscode/launch.json`.
+
+**On your own documents:** `python analyze.py path/to/scan.jpg` (JPG or PNG; a folder works too). Use the original file: screenshots, phone photos of screens and images forwarded through chat apps lose most of the evidence (see Limitations).
+
+Other options: `--json report.json` saves the full report, and `--no-ocr` skips text reading for a faster, pixels-only check. Run `python analyze.py --help` for the list.
+
+### 8. Use it from Python
 
 ```python
 from docuguard.analyzer import DocuGuard
 
 dg = DocuGuard("models")
-report = dg.analyze_file("some_document.jpg")
+report = dg.analyze_file("samples/test/images/doc_0003_b.jpg")
 
 print(report["verdict"], report["tamper_probability"])
 print(report["summary"])
@@ -216,15 +307,37 @@ streamlit run demo/streamlit_app.py
 
 The same app runs on Streamlit Community Cloud (main file `demo/streamlit_app.py`). It includes five example documents from held-out templates in `demo/examples/`.
 
-### Web app
+### Environment variables
 
-```bash
-python app.py        # then open http://localhost:5000
-```
+None are required. These optional ones exist:
 
-Drop a scan (or pick one of the four synthetic samples) and the page shows the verdict, the tamper probability, every finding as a numbered box on the page, the forensic layers (heatmap, noise, compression, scanner grain), the checks, and the text DocuGuard read. The report can be downloaded as JSON.
+| Variable | Default | What it does |
+|---|---|---|
+| `DOCUGUARD_THREADS` | number of CPU cores, at most 4 | CPU threads used by the U-Net. Lower it if your laptop gets slow while analysing. |
+| `PORT` | `5000` | Port the web app listens on. |
+| `HOST` | `127.0.0.1` | Address the web app listens on. `0.0.0.0` lets other devices on your Wi-Fi (e.g. your phone) open it at `http://<your-laptop-IP>:PORT`. |
 
-The same analysis is available as an API: `POST /api/analyze` with the image in a multipart field named `file` returns the report above, plus `thresholds` and `filename`. Set `HOST` and `PORT` to change where it listens. The frontend is plain HTML, CSS and JavaScript in `web/` (no build step).
+Set one for the current terminal with `$env:PORT = "8000"` (PowerShell) or `export PORT=8000` (macOS / Linux), then run `python app.py` again.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `'python' is not recognized` (Windows) | Python isn't on PATH. Re-run the installer, choose **Modify**, and tick **"Add Python to environment variables"**, or use `py` instead of `python`. Then open a new terminal. |
+| `python: command not found` (macOS / Linux) | Use `python3`. |
+| PowerShell: `Activate.ps1 cannot be loaded because running scripts is disabled` | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again. Or use Command Prompt and run `.venv\Scripts\activate.bat`. |
+| `ModuleNotFoundError: No module named 'cv2'` (or `onnxruntime`, `PIL` …) | The virtual environment isn't active, or VS Code is using another interpreter. Activate it (step 3), check that the prompt shows `(.venv)`, and pick `.venv` in **Python: Select Interpreter**. |
+| `ModuleNotFoundError: No module named 'docuguard'` | Run commands from the repo's top folder (the one with `analyze.py`), not from inside `docuguard/docuguard/`. |
+| `Address already in use` / port 5000 is busy | Another program is using it (on macOS, often AirPlay Receiver). Use another port: `PORT=8000 python app.py` (macOS / Linux) or `$env:PORT = "8000"; python app.py` (PowerShell), then open http://localhost:8000. |
+| Browser says "can't reach this page" | Check the terminal: the server must still be running (`Running on http://127.0.0.1:5000`). Use `http://`, not `https://`. |
+| `Cannot uninstall blinker` during `pip install` | Only happens outside a virtual environment (Linux system Python). Use a venv (step 3), or add `--ignore-installed blinker`. |
+| `RuntimeError: DejaVu fonts not found` when generating samples | `pip install matplotlib` (the generator borrows its fonts). |
+| `No module named 'pandas'` when generating samples | `pip install pandas`. |
+| `onnxruntime` fails to install | Use a 64-bit Python 3.10–3.13. On older Windows machines, also install the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). |
+| `cannot read image …` | Check the path and that the file is a real JPG/PNG. PDFs aren't supported yet: export the page as an image first. |
+| `Note: Text reading unavailable (…)` in the output | OCR failed to load, so only the pixel checks ran. Reinstall with `pip install --force-reinstall rapidocr-onnxruntime==1.2.3`. |
+| `Note: The image was shrunk …` | The image is larger than 1600 px, which weakens the traces. This is a warning, not an error. |
+| Every result says GENUINE on your own photos | Expected for heavily compressed images (phone photos, WhatsApp forwards). DocuGuard is trained on scans; see Limitations. |
 
 ### Reproduce everything
 
@@ -291,6 +404,8 @@ docuguard/
 ├── web/
 │   ├── templates/        index.html (the web app page)
 │   └── static/           css, js, IBM Plex fonts, sample documents
+├── analyze.py            command-line tool: analyse images or folders
+├── .vscode/launch.json   VS Code run configurations
 ├── models/               trained U-Net (.onnx / .pt), ML models (.json), thresholds, training logs
 ├── results/              metrics (.json), per-document predictions (.csv), figures
 ├── demo/                 Streamlit live demo + example documents
