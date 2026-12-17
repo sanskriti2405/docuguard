@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DocuGuard: analyse sample documents",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/analyze.py",
+      "args": ["samples/test/images", "--save-images", "out"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "DocuGuard: analyse a file I pick",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/analyze.py",
+      "args": ["${input:imagePath}", "--save-images", "out"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "imagePath",
+      "type": "promptString",
+      "description": "Path to the document image (relative to the project folder or absolute)"
+    }
+  ]
+}
