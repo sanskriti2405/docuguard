@@ -43,13 +43,22 @@
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== name; });
     window.scrollTo(0, 0);
   }
+  // OCR sometimes reads the printed label into the value ("Percentage: 76.20%"); show only the value
+  function fieldValue(label, value) {
+    var v = String(value == null ? '' : value), l = String(label || '').trim();
+    if (l && v.toLowerCase().indexOf(l.toLowerCase()) === 0) {
+      var rest = v.slice(l.length).replace(/^\s*[:\-]\s*/, '');
+      if (rest) return rest;
+    }
+    return v;
+  }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function checkName(name) {
     if (CHECK_NAMES[name]) return CHECK_NAMES[name];
     var i = name.indexOf(':');
     if (i > 0) {
       var kind = name.slice(0, i), what = name.slice(i + 1);
-      if (kind === 'date') return 'Date: ' + what;
+      if (kind === 'date') return what.toLowerCase() === 'date' ? 'Date' : 'Date: ' + what;
       if (kind === 'row') return 'Row: ' + what;
       if (kind === 'range') return 'Marks range: ' + what;
     }
@@ -281,7 +290,7 @@
     if (d.fields && d.fields.length) {
       parts += '<dl class="fields">' + d.fields.map(function (f) {
         var hit = flaggedField[String(f.label).toLowerCase()];
-        return '<dt>' + esc(f.label) + '</dt><dd' + (hit ? ' class="flagged dg-tone-' + tone + '"' : '') + '>' + esc(f.value) + '</dd>';
+        return '<dt>' + esc(f.label) + '</dt><dd' + (hit ? ' class="flagged dg-tone-' + tone + '"' : '') + '>' + esc(fieldValue(f.label, f.value)) + '</dd>';
       }).join('') + '</dl>';
     }
     if (d.table && d.table.rows && d.table.rows.length) {
