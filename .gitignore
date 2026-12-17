@@ -7,3 +7,10 @@ extra_*
 hard_*
 *.npy
 .DS_Store
+
+# local setup
+.venv/
+venv/
+samples/
+out/
+report.json
