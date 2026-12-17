@@ -14,6 +14,11 @@
   <sub>held-out test set: 300 documents built from template designs never seen in training</sub>
 </p>
 
+<p align="center">
+  <a href="https://docuguard-sanskriti.streamlit.app"><img src="https://static.streamlit.io/badges/streamlit_badge_black_white.svg" alt="Open the live demo"/></a><br/>
+  <b><a href="https://docuguard-sanskriti.streamlit.app">▶ Try the live demo</a></b>: pick an example or upload a scanned document
+</p>
+
 ---
 
 A forged marksheet or invoice rarely *looks* forged. A careful forger uses the same font, size, colour and position, so the change is too small for the eye to notice.
@@ -293,6 +298,15 @@ for f in report["findings"]:
 
 `report["images"]` also contains base64 images of the annotated page, the heatmap overlay, the noise map, the compression map and the scanner grain.
 
+### Streamlit demo
+
+```bash
+pip install -r demo/requirements.txt
+streamlit run demo/streamlit_app.py
+```
+
+The same app runs on Streamlit Community Cloud (main file `demo/streamlit_app.py`). It includes five example documents from held-out templates in `demo/examples/`.
+
 ### Environment variables
 
 None are required. These optional ones exist:
@@ -394,6 +408,7 @@ docuguard/
 ├── .vscode/launch.json   VS Code run configurations
 ├── models/               trained U-Net (.onnx / .pt), ML models (.json), thresholds, training logs
 ├── results/              metrics (.json), per-document predictions (.csv), figures
+├── demo/                 Streamlit live demo + example documents
 ├── app.py                Flask web app + /api/analyze
 ├── requirements-web.txt
 └── requirements-train.txt
